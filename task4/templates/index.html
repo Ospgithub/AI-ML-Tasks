@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hand Gesture Recognition | Task 4</title>
+  <meta name="description" content="Real-time hand gesture finger counter using MediaPipe HandLandmarker — Prodigy ML Internship Task 4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ── Animated background orbs ───────────────────────────── -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-icon">✋</span>
+        <div>
+          <h1 class="brand-title">GestureVision</h1>
+          <p class="brand-sub">Prodigy ML · Task 4</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-live" id="badge-live">● LIVE</span>
+        <span class="badge badge-model">MediaPipe</span>
+        <button class="btn-close" id="btn-close" title="Stop server and close">✕ Close</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── Main layout ────────────────────────────────────────── -->
+  <main class="dashboard">
+
+    <!-- ── Left column: video ─────────────────────────────── -->
+    <section class="col-video">
+      <div class="card video-card">
+        <div class="card-label">Camera Feed</div>
+        <div class="video-wrapper">
+          <img id="video-stream" src="/video_feed" alt="Live webcam feed with hand landmark overlay" />
+          <div class="video-overlay-badge" id="fps-badge">—</div>
+          <div class="video-no-hand" id="no-hand-overlay" style="display:none">
+            <div class="no-hand-icon">🤚</div>
+            <p>Show your hand to the camera</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Right column: stats + controls ─────────────────── -->
+    <section class="col-info">
+
+      <!-- Gesture display card -->
+      <div class="card gesture-card" id="gesture-card">
+        <div class="card-label">Detected Gesture</div>
+        <div class="gesture-display">
+          <div class="gesture-number" id="gesture-number">—</div>
+          <div class="gesture-label"  id="gesture-label">Waiting…</div>
+          <div class="gesture-hand"   id="gesture-hand"></div>
+        </div>
+        <div class="gesture-glow" id="gesture-glow"></div>
+      </div>
+
+      <!-- Finger status card -->
+      <div class="card fingers-card">
+        <div class="card-label">Finger Status</div>
+        <div class="fingers-row" id="fingers-row">
+          <div class="finger-item" id="f-thumb">
+            <div class="finger-pip" data-finger="0"></div>
+            <span class="finger-name">Thumb</span>
+          </div>
+          <div class="finger-item" id="f-index">
+            <div class="finger-pip" data-finger="1"></div>
+            <span class="finger-name">Index</span>
+          </div>
+          <div class="finger-item" id="f-middle">
+            <div class="finger-pip" data-finger="2"></div>
+            <span class="finger-name">Middle</span>
+          </div>
+          <div class="finger-item" id="f-ring">
+            <div class="finger-pip" data-finger="3"></div>
+            <span class="finger-name">Ring</span>
+          </div>
+          <div class="finger-item" id="f-pinky">
+            <div class="finger-pip" data-finger="4"></div>
+            <span class="finger-name">Pinky</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-row">
+        <div class="card stat-card">
+          <div class="stat-value" id="stat-fps">0</div>
+          <div class="stat-label">FPS</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-value" id="stat-hand">—</div>
+          <div class="stat-label">Hand</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Session Count</div>
+        </div>
+      </div>
+
+      <!-- Settings card -->
+      <div class="card settings-card">
+        <div class="card-label">Runtime Settings</div>
+        <div class="settings-grid">
+
+          <div class="setting-row">
+            <label class="setting-label" for="det-conf-slider">
+              Detection Confidence
+              <span class="setting-value" id="det-conf-val">0.55</span>
+            </label>
+            <input type="range" id="det-conf-slider" class="slider"
+                   min="0.1" max="0.9" step="0.05" value="0.55" />
+          </div>
+
+          <div class="setting-row">
+            <label class="setting-label" for="track-conf-slider">
+              Tracking Confidence
+              <span class="setting-value" id="track-conf-val">0.50</span>
+            </label>
+            <input type="range" id="track-conf-slider" class="slider"
+                   min="0.1" max="0.9" step="0.05" value="0.50" />
+          </div>
+
+          <div class="setting-row">
+            <label class="setting-label" for="smooth-slider">
+              Smoothing Window
+              <span class="setting-value" id="smooth-val">6</span>
+            </label>
+            <input type="range" id="smooth-slider" class="slider"
+                   min="1" max="15" step="1" value="6" />
+          </div>
+
+        </div>
+        <button id="apply-settings-btn" class="btn-apply">Apply Settings</button>
+        <span class="settings-status" id="settings-status"></span>
+      </div>
+
+      <!-- History strip -->
+      <div class="card history-card">
+        <div class="card-label">Gesture History</div>
+        <div class="history-strip" id="history-strip">
+          <p class="history-empty">No gestures detected yet</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <p>Prodigy ML Internship · Task 4 — Hand Gesture Recognition with MediaPipe HandLandmarker</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
